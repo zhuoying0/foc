@@ -1,0 +1,22 @@
+# 构建产物（每个阶段目录下都会生成）
+build/
+*.o
+*.d
+*.elf
+*.bin
+*.hex
+*.map
+
+# 编辑器 / 工具缓存
+.cache/
+compile_commands.json
+.vs/
+*.code-workspace
+
+# 工具工作目录
+.workbuddy-ai/
+
+# 系统杂项
+.DS_Store
+Thumbs.db
+desktop.ini

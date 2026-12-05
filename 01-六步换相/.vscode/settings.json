@@ -1,0 +1,40 @@
+{
+    "cmake.sourceDirectory": "D:/work/code/stm32f405_minimal",
+
+    // 固定 clangd 二进制，避免扩展自动下载/回退到其他版本，
+    // 保证编辑器行为与命令行 clangd --check 的排查结果一致。
+    "clangd.path": "D:/work/Toolchain/clang+llvm-23.1.7-x86_64-pc-windows-msvc/bin/clangd.exe",
+
+    "clangd.arguments": [
+        // 编译数据库位置（由 CMakeLists 里 CMAKE_EXPORT_COMPILE_COMMANDS ON 生成）
+        "--compile-commands-dir=${workspaceFolder}/build",
+        // 允许 clangd 查询 ARM GCC，以获取正确的目标架构与系统头文件路径
+        "--query-driver=D:/work/Toolchain/arm-gnu-toolchain-*/bin/arm-none-eabi-gcc.exe",
+        "--background-index"
+    ],
+
+    // 当文件没有对应编译命令时（典型场景：直接打开 .h 头文件）使用的兜底参数。
+    // 必须显式指定目标架构，否则 clangd 会退回 Windows/MSVC 目标，
+    // 导致 cmsis_compiler.h 判定 __GNUC__ 未定义并触发 #error Unknown compiler。
+    "clangd.fallbackFlags": [
+        "--target=arm-none-eabi",
+        "-mcpu=cortex-m4",
+        "-mthumb",
+        "-mfpu=fpv4-sp-d16",
+        "-mfloat-abi=hard",
+        "-isystem",
+        "D:/work/Toolchain/arm-gnu-toolchain-15.3.rel2-mingw-w64-i686-arm-none-eabi/arm-none-eabi/include",
+        "-DSTM32F405xx",
+        "-DUSE_HAL_DRIVER",
+        "-I${workspaceFolder}/Core/Inc",
+        "-I${workspaceFolder}/Drivers/CMSIS/Include",
+        "-I${workspaceFolder}/Drivers/CMSIS/Device/ST/STM32F4xx/Include",
+        "-I${workspaceFolder}/Drivers/STM32F4xx_HAL_Driver/Inc",
+        "-I${workspaceFolder}/Drivers/STM32F4xx_HAL_Driver/Inc/Legacy"
+    ],
+
+    "files.associations": {
+        "*.ld": "linkerscript"
+    },
+    "cortex-debug.variableUseNaturalFormat": false
+}

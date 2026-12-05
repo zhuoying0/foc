@@ -1,0 +1,74 @@
+# clangd 项目配置
+#
+# 注意：本文件是 YAML 格式，注释必须用 "#"，不能用 "//"。
+# 多个配置段之间用 "---" 分隔。
+
+# ===========================================================================
+# 段 1：诊断选项
+# ===========================================================================
+Diagnostics:
+  UnusedIncludes: None  # 全局禁用"未使用头文件"提示
+
+# ===========================================================================
+# 段 2：头文件预包含
+#
+# 问题：ST 的 HAL / CMSIS 头文件普遍"不自包含"，它们靠正确的包含顺序工作。
+# 在编辑器里单独打开某个 .h 时，它就成了编译入口，顺序被打乱，于是飘红。
+# 具体有三类：
+#
+#   1) HAL 循环包含
+#      stm32f4xx_hal_def.h:29 -> stm32f4xx.h -> stm32f4xx_hal.h -> hal_conf.h
+#      -> stm32f4xx_hal_rcc.h -> stm32f4xx_hal_rcc_ex.h -> 用 HAL_StatusTypeDef
+#      此时 hal_def.h 才走到第 29 行，typedef 在第 38 行未执行，守卫已置位不会重入，
+#      报 "unknown type name 'HAL_StatusTypeDef'"。
+#
+#   2) CMSIS 内核头缺设备定义
+#      core_cm4.h 需要先有 __FPU_PRESENT（否则第 105 行 #error）和 IRQn_Type，
+#      二者都由 stm32f405xx.h 提供。
+#
+#   3) CMSIS 编译器抽象层缺基础类型
+#      cmsis_gcc.h 自身不包含 <stdint.h>，单独打开报 uint32_t / uint16_t 未定义。
+#
+# 解法：统一强制先包含 stm32f4xx.h。
+# 它是整个工程最顶层的设备头，会依次拉入 stm32f405xx.h -> core_cm4.h ->
+# stm32f4xx_hal.h -> hal_conf.h，一次性把所有前置条件准备好，
+# 上面的三类问题全部消除。
+#
+# 注意：不要改成 -include stm32f4xx_hal.h。
+# 对 stm32f4xx.h / stm32f4xx_hal_def.h 这类"基础头"预包含 hal.h 会打乱
+# __IO 宏的定义顺序，使 hal.h 中 "extern __IO uint32_t uwTick;" 被误解析，报
+# "redefinition of 'uint32_t' as different kind of symbol"。
+#
+# 本规则只影响编辑器解析，不影响 arm-none-eabi-gcc 的实际编译。
+# ===========================================================================
+---
+If:
+  PathMatch: .*\.h$
+
+CompileFlags:
+  Add:
+    - -include
+    - stm32f4xx.h
+
+# ===========================================================================
+# 段 3：例外 —— 这两个头文件不需要预包含
+#
+#   stm32f4xx.h     : CMSIS 设备头，自包含，本身即 0 错误
+#   stm32f405xx.h   : 设备寄存器定义头，由 stm32f4xx.h 在合适时机引入，独立解析即 0 错误
+#
+# 对它们预包含会打乱 __IO 宏的定义顺序，使 stm32f4xx_hal.h 中
+# "extern __IO uint32_t uwTick;" 被误解析，报
+# "redefinition of 'uint32_t' as different kind of symbol"。
+#
+# 用 Remove 把上一段加进去的两个参数撤掉。
+# ===========================================================================
+---
+If:
+  # 注意必须用 [\\/] 锚定文件名开头，不能只写 .*stm32f4xx\.h$，
+  # 否则 system_stm32f4xx.h（结尾同样是 stm32f4xx.h）会被误匹配。
+  PathMatch: '.*[\\/](stm32f4xx|stm32f405xx)\.h$'
+
+CompileFlags:
+  Remove:
+    - -include
+    - stm32f4xx\.h

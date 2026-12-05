@@ -1,0 +1,8 @@
+# 统一换行符，避免 Windows/Linux 之间来回改动整个文件
+* text=auto eol=lf
+
+# 二进制文件不做换行转换
+*.bin binary
+*.hex binary
+*.elf binary
+*.o binary
