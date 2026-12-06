@@ -23,22 +23,6 @@
 #include "sixstep.h"
 #include "drv8303.h"
 
-/*
- * 调试开关：置 1 则上电后自动启动，跳过按键判断。
- * 用来单独验证"PWM + 功率级"是否正常；正常后请改回 0。
- * 注意：置 1 时电机一上电就会转，务必先空载、限流。
- */
-#define DEBUG_AUTO_START   1
-
-/*
- * 隔离测试：绕过 TIM1，直接把三个低侧输入 PB13/PB14/PB15 当普通 IO 拉高。
- * 置 1 后上电即执行，三相下桥全开（此时高侧全关，不会直通）。
- * 用万用表量 H8 三个端子：
- *   都变成 0V  -> DRV8303 与 MOS 正常，问题在 TIM1 输出这条路
- *   仍是 1.6V  -> 低侧驱动或 MOS 栅极有问题（芯片/焊接）
- * 测完务必改回 0。
- */
-#define DEBUG_FORCE_LOWSIDE 0
 
 /** @addtogroup STM32F4xx_HAL_Examples
   * @{
@@ -47,17 +31,6 @@
 /** @addtogroup Templates
   * @{
   */ 
-
-/* Private typedef -----------------------------------------------------------*/
-/* Private define ------------------------------------------------------------*/
-/* Private macro -------------------------------------------------------------*/
-/* Private variables ---------------------------------------------------------*/
-/* 调试观察用：烧录后在调试器 Watch 窗口查看，期望值依次为
-   168000000 / 168000000 / 42000000 / 84000000。确认无误后可删除。 */
-volatile uint32_t g_sysclk_hz;
-volatile uint32_t g_hclk_hz;
-volatile uint32_t g_pclk1_hz;
-volatile uint32_t g_pclk2_hz;
 
 /* 电机调试观察用 */
 volatile uint32_t g_drv_status;   /* DRV8303 STATUS1，0 表示无故障 */
@@ -92,17 +65,10 @@ int main(void)
   
   /* Configure the System clock to 168 MHz (HSE 8 MHz bypass -> PLL) */
   SystemClock_Config();
-  
-
-  /* 记录时钟，调试器 Watch 窗口可看 */
-  g_sysclk_hz = HAL_RCC_GetSysClockFreq();
-  g_hclk_hz   = HAL_RCC_GetHCLKFreq();
-  g_pclk1_hz  = HAL_RCC_GetPCLK1Freq();
-  g_pclk2_hz  = HAL_RCC_GetPCLK2Freq();
 
   /* ---------- 初始化顺序：按键 -> 驱动芯片 -> PWM -> 换相 ---------- */
   Key_Init();          /* 五向开关 PE2~PE6 */
-  drv8303_init();      /* SPI1 + EN_GATE + nFAULT，初始化后保持关断 */
+  drv8303_init();      /* SPI3 + EN_GATE + nFAULT，初始化后保持关断 */
   bsp_pwm_init();      /* TIM1 20 kHz 三相互补，三相悬空 */
   sixstep_init();      /* TIM7 10 kHz 换相节拍 */
 
@@ -117,24 +83,6 @@ int main(void)
   g_motor_duty = 0.10f;
   g_motor_dir  = 1;
   g_motor_run  = 0;
-
-#if DEBUG_AUTO_START && !DEBUG_FORCE_LOWSIDE
-  if (drv8303_is_fault()) {
-    g_drv_status = drv8303_read_status();
-  } else {
-    sixstep_start();
-    g_motor_run = 1;
-  }
-#endif
-
-#if DEBUG_FORCE_LOWSIDE
-  /* 隔离测试：把 PB13/14/15 改成普通推挽输出并拉高，绕开 TIM1。
-     此时不启动 PWM，高侧全关，三相下桥同时打开是安全的。 */
-  bsp_pwm_disable();
-  GPIOB->MODER = (GPIOB->MODER & ~((3U << 26) | (3U << 28) | (3U << 30)))
-               | ((1U << 26) | (1U << 28) | (1U << 30));
-  GPIOB->BSRR  = (1U << 13) | (1U << 14) | (1U << 15);
-#endif
 
   while (1)
   {

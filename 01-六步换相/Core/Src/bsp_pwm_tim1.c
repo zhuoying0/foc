@@ -68,13 +68,13 @@ void bsp_pwm_init(void)
 
     __HAL_RCC_TIM1_CLK_ENABLE();
 
-    htim1.Instance               = TIM1;
-    htim1.Init.Prescaler         = 0;
-    htim1.Init.CounterMode       = TIM_COUNTERMODE_CENTERALIGNED1;
-    htim1.Init.Period            = PWM_ARR;
+    htim1.Instance               = TIM1; /* TIM1 实例 */
+    htim1.Init.Prescaler         = 0;   /* 168 MHz 不分频 */
+    htim1.Init.CounterMode       = TIM_COUNTERMODE_CENTERALIGNED1;/* 中心对齐模式 */
+    htim1.Init.Period            = PWM_ARR; /* 周期 */
     htim1.Init.ClockDivision     = TIM_CLOCKDIVISION_DIV1;
-    htim1.Init.RepetitionCounter = 0;
-    htim1.Init.AutoReloadPreload = TIM_AUTORELOAD_PRELOAD_ENABLE;
+    htim1.Init.RepetitionCounter = 0; /* 重复计数 */
+    htim1.Init.AutoReloadPreload = TIM_AUTORELOAD_PRELOAD_ENABLE; /* 自动重载预加载 */
     if (HAL_TIM_PWM_Init(&htim1) != HAL_OK) {
         Error_Handler();
     }
@@ -145,9 +145,6 @@ void bsp_pwm_set_output(phase_t ph, phase_out_t mode)
              *   duty = 0   -> 上桥常关，下桥常通
              *   duty = 1   -> 上桥常通，下桥常关
              * 死区由 BDTR 自动插入，不会直通。
-             *
-             * 注意：不要只开 CCxNE 而关掉 CCxE —— 实测该配置下互补输出
-             * 无法稳定保持高电平，下桥驱不起来。
              */
             phase_output(ph, 1, 1);
             break;
