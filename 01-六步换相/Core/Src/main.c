@@ -22,6 +22,8 @@
 #include "bsp_motor_pwm.h"
 #include "sixstep.h"
 #include "drv8303.h"
+#include "bsp_lcd_port.h"
+#include "drv_st7789.h"
 
 
 /** @addtogroup STM32F4xx_HAL_Examples
@@ -68,6 +70,9 @@ int main(void)
 
   /* ---------- 初始化顺序：按键 -> 驱动芯片 -> PWM -> 换相 ---------- */
   key_init();          /* 五向开关 PE2~PE6 */
+  st7789_init();       /* TFT 引脚 + 软件 SPI + ST7789 初始化，背光仍灭 */
+  st7789_fill(ST7789_BLACK);
+  bsp_lcd_port_backlight(1);/* 点亮背光：能看到干净的黑屏就说明整条链路通了 */
   drv8303_init();      /* SPI3 + EN_GATE + nFAULT，初始化后保持关断 */
   bsp_motor_pwm_init();      /* TIM1 20 kHz 三相互补，三相悬空 */
   sixstep_init();      /* TIM7 10 kHz 换相节拍 */

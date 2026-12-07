@@ -24,19 +24,23 @@ STM32F405VGT6 最小裸机工程，CMake + Ninja + arm-none-eabi-gcc 构建。
 │   │   ├── main.h
 │   │   ├── stm32f4xx_hal_conf.h
 │   │   ├── stm32f4xx_it.h
-│   │   ├── bsp_motor_pwm.h         # TIM1 三相互补 PWM
+│   │   ├── bsp_motor_pwm.h        # 电机 PWM（TIM1 三相互补）
+│   │   ├── bsp_key_port.h         # 按键引脚、极性与时间参数
+│   │   ├── bsp_lcd_port.h         # TFT 引脚 + 软件 SPI
 │   │   ├── sixstep.h              # 六步换相状态机
 │   │   ├── drv8303.h              # 栅极驱动器
 │   │   ├── drv_key.h              # 按键驱动
-│   │   └── bsp_key_port.h       # 按键引脚与时间参数
+│   │   └── drv_st7789.h           # ST7789 命令层
 │   └── Src/
 │       ├── main.c
 │       ├── stm32f4xx_it.c
 │       ├── system_stm32f4xx.c
 │       ├── startup_stm32f405xx.s
 │       ├── bsp_motor_pwm.c
+│       ├── bsp_lcd_port.c
 │       ├── sixstep.c
 │       ├── drv8303.c
+│       ├── drv_st7789.c
 │       └── drv_key.c
 └── Drivers/
     ├── CMSIS/
@@ -144,6 +148,8 @@ VS Code 安装 **Cortex-Debug** 扩展（Marus25），按 F5 即可（会先执�
 | `Core/Src/sixstep.c` | 六步换相状态机 + TIM7 10 kHz 节拍 | 不知道寄存器怎么配 |
 | `Core/Src/drv8303.c` | EN_GATE 时序、SPI1 读写、nFAULT | 不产生波形 |
 | `Core/Src/drv_key.c` | 五向开关消抖与事件 | 与电机无关 |
+| `Core/Src/bsp_lcd_port.c` | TFT 引脚电平、软件 SPI 位时序 | 不知道 ST7789 命令 |
+| `Core/Src/drv_st7789.c` | 初始化序列、窗口、填充 | 不知道引脚怎么接 |
 
 ### 按键映射（五向开关，COM 接 VCC，下拉输入，**按下为高**）
 

@@ -61,11 +61,13 @@ set(SRCS
     Core/Src/stm32f4xx_it.c
     Core/Src/startup_stm32f405xx.s
 
-    # 应用层：按键 / PWM / 换相 / 栅极驱动
+    # 应用层：按键 / PWM / 换相 / 栅极驱动 / TFT 引脚
     Core/Src/drv_key.c
     Core/Src/bsp_motor_pwm.c
     Core/Src/sixstep.c
     Core/Src/drv8303.c
+    Core/Src/bsp_lcd_port.c
+    Core/Src/drv_st7789.c
 
     # HAL 驱动 —— 与 hal_conf.h 已启用的模块（FLASH / GPIO / PWR / RCC / CORTEX）保持一致，
     # 且 Drivers/Src 下的 10 个源文件全部参与编译，避免"头文件有声明、链接时找不到实现"。

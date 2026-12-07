@@ -1,0 +1,98 @@
+#ifndef __DRV_ST7789_H__
+#define __DRV_ST7789_H__
+
+#include "bsp_lcd_port.h"
+
+/**
+ * @file    drv_st7789.h
+ * @brief   ST7789 命令层：命令/数据收发、初始化序列、显示窗口、填充
+ *
+ * 分工：
+ *   bsp_lcd_port.c    只管 PE9~PE15 的电平和软件 SPI 位操作（lcd_spi_tx8）
+ *   drv_st7789.c      管 ST7789 的寄存器协议：发什么命令、发什么参数、什么时候发
+ *   上层（UI / 绘图） 只需要 set_window + write_pixels + fill
+ *
+ * 面板：1.14" IPS，135x240，GRAM 240x320，所以要加偏移把 135x240 的窗口
+ *       摆到 GRAM 中间（x+52 / y+40，旋转后偏移互换）。
+ */
+
+/* ---------- 常用命令 ---------- */
+#define ST7789_CMD_SWRESET   0x01U   /* 软复位 */
+#define ST7789_CMD_SLPOUT    0x11U   /* 退出睡眠 */
+#define ST7789_CMD_NORON     0x13U   /* 普通显示模式 */
+#define ST7789_CMD_INVOFF    0x20U   /* 颜色不反相 */
+#define ST7789_CMD_INVON     0x21U   /* 颜色反相（IPS 屏一般要开） */
+#define ST7789_CMD_DISPOFF   0x28U   /* 关显示 */
+#define ST7789_CMD_DISPON    0x29U   /* 开显示 */
+#define ST7789_CMD_CASET     0x2AU   /* 列地址设置 */
+#define ST7789_CMD_RASET     0x2BU   /* 行地址设置 */
+#define ST7789_CMD_RAMWR     0x2CU   /* 写显存 */
+#define ST7789_CMD_MADCTL    0x36U   /* 扫描方向 / RGB 顺序 */
+#define ST7789_CMD_COLMOD    0x3AU   /* 像素格式 */
+
+/* ---------- 面板参数 ---------- */
+#define ST7789_PANEL_W       135U
+#define ST7789_PANEL_H       240U
+
+/* ---------- 颜色（RGB565） ---------- */
+#define ST7789_BLACK         0x0000U
+#define ST7789_WHITE         0xFFFFU
+#define ST7789_RED           0xF800U
+#define ST7789_GREEN         0x07E0U
+#define ST7789_BLUE          0x001FU
+#define ST7789_YELLOW        0xFFE0U
+#define ST7789_CYAN          0x07FFU
+#define ST7789_MAGENTA       0xF81FU
+#define ST7789_GRAY          0x8410U
+
+/** @brief 24 bit RGB 转 RGB565 */
+#define ST7789_RGB565(r, g, b) \
+    ((uint16_t)((((uint16_t)(r) & 0xF8U) << 8) | (((uint16_t)(g) & 0xFCU) << 3) | (((uint16_t)(b)) >> 3)))
+
+/* ---------- 初始化 ---------- */
+/** @brief 复位 + 完整初始化序列（默认竖屏 135x240），结束后开显示，背光仍灭 */
+void st7789_init(void);
+
+/* ---------- 方向 ---------- */
+/** @brief 旋转 0~3（0=竖屏正装），内部会重发 MADCTL 并切换宽高与偏移 */
+void st7789_set_rotation(uint8_t r);
+
+/** @brief 当前逻辑宽/高（随旋转变化） */
+uint16_t st7789_width(void);
+uint16_t st7789_height(void);
+
+/* ---------- 显示控制 ---------- */
+void st7789_display_on(void);
+void st7789_display_off(void);
+/** @brief 颜色反相开关：IPS 屏通常开（1），普通 TN 屏通常关 */
+void st7789_invert(uint8_t on);
+
+/* ---------- 显存写入 ---------- */
+/**
+ * @brief 开一个矩形写窗口并把写指针定位到左上角
+ * @note  调用后 CS 保持低电平，必须紧跟 write_pixels/write_color 再 end_window，
+ *        这样一整块数据是一次连续传输，不用每字节重新拉片选。
+ *        越界（x/y 超出、w/h 为 0）时直接返回，不发任何命令，后续写入自然被丢弃。
+ */
+void st7789_start_window(uint16_t x, uint16_t y, uint16_t w, uint16_t h);
+
+/** @brief 在已开的窗口里连续写像素（RGB565，高字节在前） */
+void st7789_write_pixels(const uint16_t *buf, uint32_t n);
+
+/** @brief 在已开的窗口里连续写同一个颜色 n 次 */
+void st7789_write_color(uint16_t color, uint32_t n);
+
+/** @brief 关闭窗口，释放片选 */
+void st7789_end_window(void);
+
+/* ---------- 便捷绘图（内部自己开关窗口） ---------- */
+/** @brief 全屏填色 */
+void st7789_fill(uint16_t color);
+
+/** @brief 矩形填充 */
+void st7789_fill_rect(uint16_t x, uint16_t y, uint16_t w, uint16_t h, uint16_t color);
+
+/** @brief 单点写色（越界自动丢弃） */
+void st7789_draw_pixel(uint16_t x, uint16_t y, uint16_t color);
+
+#endif // __DRV_ST7789_H__
