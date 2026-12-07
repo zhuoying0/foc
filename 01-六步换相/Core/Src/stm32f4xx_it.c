@@ -140,7 +140,7 @@ void SysTick_Handler(void)
   HAL_IncTick();
 
   /* 按键扫描：KEY_TICK_MS = 1，与 SysTick 的 1 ms 周期一致 */
-  Key_Tick();
+  key_tick();
 }
 
 /******************************************************************************/

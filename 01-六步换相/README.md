@@ -24,17 +24,17 @@ STM32F405VGT6 最小裸机工程，CMake + Ninja + arm-none-eabi-gcc 构建。
 │   │   ├── main.h
 │   │   ├── stm32f4xx_hal_conf.h
 │   │   ├── stm32f4xx_it.h
-│   │   ├── bsp_pwm_tim1.h         # TIM1 三相互补 PWM
+│   │   ├── bsp_motor_pwm.h         # TIM1 三相互补 PWM
 │   │   ├── sixstep.h              # 六步换相状态机
 │   │   ├── drv8303.h              # 栅极驱动器
 │   │   ├── drv_key.h              # 按键驱动
-│   │   └── drv_key_config.h       # 按键引脚与时间参数
+│   │   └── bsp_key_port.h       # 按键引脚与时间参数
 │   └── Src/
 │       ├── main.c
 │       ├── stm32f4xx_it.c
 │       ├── system_stm32f4xx.c
 │       ├── startup_stm32f405xx.s
-│       ├── bsp_pwm_tim1.c
+│       ├── bsp_motor_pwm.c
 │       ├── sixstep.c
 │       ├── drv8303.c
 │       └── drv_key.c
@@ -140,7 +140,7 @@ VS Code 安装 **Cortex-Debug** 扩展（Marus25），按 F5 即可（会先执�
 
 | 文件 | 职责 | 不负责 |
 |---|---|---|
-| `Core/Src/bsp_pwm_tim1.c` | TIM1 20 kHz 中心对齐、三相互补、死区 1 µs | 不知道换相、角度、电流 |
+| `Core/Src/bsp_motor_pwm.c` | TIM1 20 kHz 中心对齐、三相互补、死区 1 µs | 不知道换相、角度、电流 |
 | `Core/Src/sixstep.c` | 六步换相状态机 + TIM7 10 kHz 节拍 | 不知道寄存器怎么配 |
 | `Core/Src/drv8303.c` | EN_GATE 时序、SPI1 读写、nFAULT | 不产生波形 |
 | `Core/Src/drv_key.c` | 五向开关消抖与事件 | 与电机无关 |
@@ -155,16 +155,16 @@ VS Code 安装 **Cortex-Debug** 扩展（Marus25），按 F5 即可（会先执�
 | 右 | PE3 | 正转 |
 | 中 | PE6 | 启停 |
 
-`Key_Tick()` 在 `SysTick_Handler()` 里以 1 ms 周期调用，与 `KEY_TICK_MS = 1` 一致。
+`key_tick()` 在 `SysTick_Handler()` 里以 1 ms 周期调用，与 `KEY_TICK_MS = 1` 一致。
 
 ### 上电顺序
 
-`Key_Init()` → `drv8303_init()` → `bsp_pwm_init()` → `sixstep_init()` →
+`key_init()` → `drv8303_init()` → `bsp_motor_pwm_init()` → `sixstep_init()` →
 `drv8303_enable(1)` → 按中键 `sixstep_start()`
 
 ### 三个必须知道的点
 
-1. **MOE**：`bsp_pwm_enable()` 只置 MOE，**不要**在里面调 `HAL_TIM_PWM_Start()`。
+1. **MOE**：`bsp_motor_pwm_enable()` 只置 MOE，**不要**在里面调 `HAL_TIM_PWM_Start()`。
    后者会把三相 `CCxE/CCxNE` 全置 1，覆盖掉换相表设好的"悬空 / 下桥常通"，等于上下管直通。
 2. **换相节拍**：TIM7 挂在 APB1，定时器时钟 84 MHz；`PSC = 84-1` 得 1 MHz，`ARR = 99` 得 10 kHz 中断，
    换相周期以 100 µs 为一格。

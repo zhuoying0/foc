@@ -63,7 +63,7 @@ set(SRCS
 
     # 应用层：按键 / PWM / 换相 / 栅极驱动
     Core/Src/drv_key.c
-    Core/Src/bsp_pwm_tim1.c
+    Core/Src/bsp_motor_pwm.c
     Core/Src/sixstep.c
     Core/Src/drv8303.c
 

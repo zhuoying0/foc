@@ -1,10 +1,17 @@
-#ifndef __DRV_KEY_CONFIG_H__
-#define __DRV_KEY_CONFIG_H__
+#ifndef __BSP_KEY_PORT_H__
+#define __BSP_KEY_PORT_H__
 
 #include "main.h"
 
+/**
+ * @file    bsp_key_port.h
+ * @brief   板级按键端口：五向开关的引脚、极性、初始化与电平读取
+ *
+ * 本文件只描述"这块板子怎么接按键"，消抖/单击/双击/长按状态机在 drv_key.c。
+ */
+
 //=============================================================================
-// 1. 定义按键（五向开关 75H6，共地 + 上拉输入）
+// 1. 定义按键（五向开关 75H6，COM 接 VCC + 下拉输入，按下为高）
 //=============================================================================
 #define KEY_COUNT 5
 
@@ -56,7 +63,7 @@
 /**
  * @brief 按键硬件初始化（5 个引脚同属 GPIOE，一次配完）
  */
-static inline void App_Key_HW_Init(void)
+static inline void bsp_key_port_init(void)
 {
     GPIO_InitTypeDef gpio = {0};
 
@@ -70,12 +77,13 @@ static inline void App_Key_HW_Init(void)
 
     HAL_GPIO_Init(GPIOE, &gpio);
 }
-#define KEY_HW_Init()   App_Key_HW_Init()
 
 /**
  * @brief 读取按键状态
+ * @param key_index KEY_UP / KEY_DOWN / KEY_LEFT / KEY_RIGHT / KEY_CENTER
+ * @return KEY_PRESSED_STATE 或 KEY_RELEASED_STATE
  */
-static inline uint8_t App_Key_Get_State(uint8_t key_index)
+static inline uint8_t bsp_key_port_read(uint8_t key_index)
 {
     switch (key_index) {
         case KEY_UP:     return (uint8_t)HAL_GPIO_ReadPin(PIN_KEY_UP_PORT,     PIN_KEY_UP_PIN);
@@ -95,6 +103,5 @@ static inline uint8_t App_Key_Get_State(uint8_t key_index)
         default: return KEY_RELEASED_STATE;
     }
 }
-#define KEY_HW_GET_STATE(idx)   App_Key_Get_State(idx)
 
-#endif // __DRV_KEY_CONFIG_H__
+#endif // __BSP_KEY_PORT_H__

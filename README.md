@@ -53,7 +53,7 @@ openocd -f interface/cmsis-dap.cfg -f target/stm32f4x.cfg \
 
 ## 三个阶段共用的关键教训
 
-1. **`bsp_pwm_enable()` 只置 MOE**，绝不能在里调 `HAL_TIM_PWM_Start()` ——
+1. **`bsp_motor_pwm_enable()` 只置 MOE**，绝不能在里调 `HAL_TIM_PWM_Start()` ——
    后者会把三相 `CCxE/CCxNE` 全置 1，覆盖掉换相表里设好的"悬空 / 下桥常通"状态，直接上下管直通。
 2. **互补输出必须两路都使能**：`CCxE=1 + CCxNE=1 + CCR=0` 才是"下桥常通"。
    只开 `CCxNE` 时 CHxN 不会稳定驱动引脚，实测表现为"上桥能拉到母线、下桥永远不导通"。

@@ -1,5 +1,5 @@
 #include "sixstep.h"
-#include "bsp_pwm_tim1.h"
+#include "bsp_motor_pwm.h"
 
 /**
  * @file    sixstep.c
@@ -66,12 +66,12 @@ static void sixstep_apply(void)
 
     for (p = PHASE_A; p <= PHASE_C; p++) {
         if (p == s->high) {
-            bsp_pwm_set_duty(p, g_duty);
-            bsp_pwm_set_output(p, PHASE_OUT_PWM_HIGH);
+            bsp_motor_pwm_set_duty(p, g_duty);
+            bsp_motor_pwm_set_output(p, PHASE_OUT_PWM_HIGH);
         } else if (p == s->low) {
-            bsp_pwm_set_output(p, PHASE_OUT_LOW_ON);
+            bsp_motor_pwm_set_output(p, PHASE_OUT_LOW_ON);
         } else {
-            bsp_pwm_set_output(p, PHASE_OUT_FLOAT);
+            bsp_motor_pwm_set_output(p, PHASE_OUT_FLOAT);
         }
     }
 }
@@ -152,11 +152,11 @@ void sixstep_start(void)
     g_step = (uint8_t)DEBUG_STATIC_STEP;
     g_duty = 1.0f;
     sixstep_apply();
-    bsp_pwm_enable();
+    bsp_motor_pwm_enable();
     return;
 #else
     sixstep_apply();
-    bsp_pwm_enable();
+    bsp_motor_pwm_enable();
 
     HAL_TIM_Base_Start_IT(&htim7);
 #endif
@@ -167,7 +167,7 @@ void sixstep_stop(void)
     g_running = 0;
 
     HAL_TIM_Base_Stop_IT(&htim7);
-    bsp_pwm_disable();
+    bsp_motor_pwm_disable();
 }
 
 uint8_t sixstep_get_step(void)

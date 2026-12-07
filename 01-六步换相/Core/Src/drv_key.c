@@ -21,7 +21,7 @@ typedef enum {
     KEY_STATE_PRESSED,  // 按下 (正在长按计时)
     KEY_STATE_RELEASED, // 松开 (正在等待连击)
     KEY_STATE_LONG_PRESS// 长按保持中 (触发重复)
-} Key_State_Machine_e;
+} key_state_machine_t;
 
 // ========================== 内部变量 ==========================
 
@@ -30,7 +30,7 @@ static uint8_t g_key_flags[KEY_COUNT];
 
 // 逻辑层变量
 static uint16_t g_key_timers[KEY_COUNT];           // 通用定时器
-static Key_State_Machine_e g_key_sm[KEY_COUNT];    // 逻辑状态机
+static key_state_machine_t g_key_sm[KEY_COUNT];    // 逻辑状态机
 
 // 物理层（滤波）变量
 static uint8_t g_key_phy_state[KEY_COUNT];         // 滤波后的稳定物理状态 (PRESSED/RELEASED)
@@ -41,16 +41,16 @@ static uint8_t g_key_debounce_cnt[KEY_COUNT];      // 滤波计数器
 /**
  * @brief 读取原始硬件电平
  */
-static uint8_t Key_Driver_Get_Raw_Level(uint8_t key_index)
+static uint8_t key_driver_get_raw_level(uint8_t key_index)
 {
-    return KEY_HW_GET_STATE(key_index);
+    return bsp_key_port_read(key_index);
 }
 
 // ========================== 公开 API ==========================
 
-void Key_Init(void)
+void key_init(void)
 {
-    KEY_HW_Init();
+    bsp_key_port_init();
 
     memset(g_key_flags, 0, sizeof(g_key_flags));
     memset(g_key_timers, 0, sizeof(g_key_timers));
@@ -61,7 +61,7 @@ void Key_Init(void)
     memset(g_key_debounce_cnt, 0, sizeof(g_key_debounce_cnt));
 }
 
-uint8_t Key_Check(uint8_t key_index, uint8_t event)
+uint8_t key_check(uint8_t key_index, uint8_t event)
 {
     if (key_index >= KEY_COUNT) return 0;
 
@@ -75,14 +75,14 @@ uint8_t Key_Check(uint8_t key_index, uint8_t event)
 
 // ========================== 核心处理函数 ==========================
 
-void Key_Tick(void)
+void key_tick(void)
 {
     uint8_t i;
 
     for (i = 0; i < KEY_COUNT; i++)
     {
         // ------------------ A. 物理层滤波 (Robust Debounce) ------------------
-        uint8_t raw_state = Key_Driver_Get_Raw_Level(i);
+        uint8_t raw_state = key_driver_get_raw_level(i);
 
         if (raw_state != g_key_phy_state[i])
         {

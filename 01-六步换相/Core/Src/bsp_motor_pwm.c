@@ -1,8 +1,8 @@
-#include "bsp_pwm_tim1.h"
+#include "bsp_motor_pwm.h"
 
 /**
- * @file    bsp_pwm_tim1.c
- * @brief   TIM1 三相互补 PWM 底层驱动
+ * @file    bsp_motor_pwm.c
+ * @brief   电机 PWM 端口层：TIM1 三相互补
  *
  * 时钟：TIM1 挂在 APB2，APB2 = 84 MHz，定时器时钟 = 2 x APB2 = 168 MHz
  * 频率：中心对齐模式下 f_pwm = f_tim / (2 x (ARR+1))
@@ -38,7 +38,7 @@ static void phase_output(phase_t ph, uint8_t hi_en, uint8_t lo_en)
     TIM1->CCER = ccer;
 }
 
-static void gpio_init_pwm(void)
+static void motor_pwm_gpio_init(void)
 {
     GPIO_InitTypeDef gpio = {0};
 
@@ -59,12 +59,12 @@ static void gpio_init_pwm(void)
     HAL_GPIO_Init(GPIOB, &gpio);
 }
 
-void bsp_pwm_init(void)
+void bsp_motor_pwm_init(void)
 {
     TIM_OC_InitTypeDef oc = {0};
     TIM_BreakDeadTimeConfigTypeDef bdt = {0};
 
-    gpio_init_pwm();
+    motor_pwm_gpio_init();
 
     __HAL_RCC_TIM1_CLK_ENABLE();
 
@@ -112,14 +112,14 @@ void bsp_pwm_init(void)
     HAL_TIMEx_PWMN_Start(&htim1, TIM_CHANNEL_3);
 
     /* 把三相全部设为悬空，避免上电瞬间乱发波 */
-    bsp_pwm_set_output(PHASE_A, PHASE_OUT_FLOAT);
-    bsp_pwm_set_output(PHASE_B, PHASE_OUT_FLOAT);
-    bsp_pwm_set_output(PHASE_C, PHASE_OUT_FLOAT);
+    bsp_motor_pwm_set_output(PHASE_A, PHASE_OUT_FLOAT);
+    bsp_motor_pwm_set_output(PHASE_B, PHASE_OUT_FLOAT);
+    bsp_motor_pwm_set_output(PHASE_C, PHASE_OUT_FLOAT);
 
     __HAL_TIM_MOE_DISABLE(&htim1);
 }
 
-void bsp_pwm_set_duty(phase_t ph, float duty)
+void bsp_motor_pwm_set_duty(phase_t ph, float duty)
 {
     uint32_t ccr;
 
@@ -135,7 +135,7 @@ void bsp_pwm_set_duty(phase_t ph, float duty)
     }
 }
 
-void bsp_pwm_set_output(phase_t ph, phase_out_t mode)
+void bsp_motor_pwm_set_output(phase_t ph, phase_out_t mode)
 {
     switch (mode) {
         case PHASE_OUT_PWM_HIGH:
@@ -150,7 +150,7 @@ void bsp_pwm_set_output(phase_t ph, phase_out_t mode)
             break;
 
         case PHASE_OUT_LOW_ON:
-            bsp_pwm_set_duty(ph, 0.0f);   /* CCR = 0 -> 上桥 0%，下桥 100% */
+            bsp_motor_pwm_set_duty(ph, 0.0f);   /* CCR = 0 -> 上桥 0%，下桥 100% */
             phase_output(ph, 1, 1);
             break;
 
@@ -161,27 +161,27 @@ void bsp_pwm_set_output(phase_t ph, phase_out_t mode)
     }
 }
 
-void bsp_pwm_enable(void)
+void bsp_motor_pwm_enable(void)
 {
     /*
      * 高级定时器必须置 MOE 才有输出。
      * 注意这里不要再调 HAL_TIM_PWM_Start：它会把三相 CCxE/CCxNE 全部置 1，
      * 覆盖掉 sixstep 刚设好的"悬空 / 下桥常通"状态，等于三相上下管全开。
-     * 计数器与通道在 bsp_pwm_init() 里已经启动，这里只开门。
+     * 计数器与通道在 bsp_motor_pwm_init() 里已经启动，这里只开门。
      */
     __HAL_TIM_MOE_ENABLE(&htim1);
 }
 
-void bsp_pwm_disable(void)
+void bsp_motor_pwm_disable(void)
 {
     __HAL_TIM_MOE_DISABLE(&htim1);
 
-    bsp_pwm_set_output(PHASE_A, PHASE_OUT_FLOAT);
-    bsp_pwm_set_output(PHASE_B, PHASE_OUT_FLOAT);
-    bsp_pwm_set_output(PHASE_C, PHASE_OUT_FLOAT);
+    bsp_motor_pwm_set_output(PHASE_A, PHASE_OUT_FLOAT);
+    bsp_motor_pwm_set_output(PHASE_B, PHASE_OUT_FLOAT);
+    bsp_motor_pwm_set_output(PHASE_C, PHASE_OUT_FLOAT);
 }
 
-uint32_t bsp_pwm_get_arr(void)
+uint32_t bsp_motor_pwm_get_arr(void)
 {
     return PWM_ARR;
 }

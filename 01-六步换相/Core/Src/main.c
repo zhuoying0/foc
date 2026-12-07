@@ -19,7 +19,7 @@
 /* Includes ------------------------------------------------------------------*/
 #include "main.h"
 #include "drv_key.h"
-#include "bsp_pwm_tim1.h"
+#include "bsp_motor_pwm.h"
 #include "sixstep.h"
 #include "drv8303.h"
 
@@ -67,9 +67,9 @@ int main(void)
   SystemClock_Config();
 
   /* ---------- 初始化顺序：按键 -> 驱动芯片 -> PWM -> 换相 ---------- */
-  Key_Init();          /* 五向开关 PE2~PE6 */
+  key_init();          /* 五向开关 PE2~PE6 */
   drv8303_init();      /* SPI3 + EN_GATE + nFAULT，初始化后保持关断 */
-  bsp_pwm_init();      /* TIM1 20 kHz 三相互补，三相悬空 */
+  bsp_motor_pwm_init();      /* TIM1 20 kHz 三相互补，三相悬空 */
   sixstep_init();      /* TIM7 10 kHz 换相节拍 */
 
   /* 给 DRV8303 上电并读一次状态寄存器，确认 SPI 通路正常 */
@@ -87,29 +87,29 @@ int main(void)
   while (1)
   {
     /* 上 / 下：加速 / 减速（按住会重复触发） */
-    if (Key_Check(KEY_UP, KEY_EVENT_DOWN) || Key_Check(KEY_UP, KEY_REPEAT)) {
+    if (key_check(KEY_UP, KEY_EVENT_DOWN) || key_check(KEY_UP, KEY_REPEAT)) {
       g_motor_duty += 0.05f;
       if (g_motor_duty > 0.50f) g_motor_duty = 0.50f;
       sixstep_set_duty(g_motor_duty);
     }
-    if (Key_Check(KEY_DOWN, KEY_EVENT_DOWN) || Key_Check(KEY_DOWN, KEY_REPEAT)) {
+    if (key_check(KEY_DOWN, KEY_EVENT_DOWN) || key_check(KEY_DOWN, KEY_REPEAT)) {
       g_motor_duty -= 0.05f;
       if (g_motor_duty < 0.05f) g_motor_duty = 0.05f;
       sixstep_set_duty(g_motor_duty);
     }
 
     /* 左 / 右：反转 / 正转（运行中切换会先停一下） */
-    if (Key_Check(KEY_LEFT, KEY_EVENT_DOWN)) {
+    if (key_check(KEY_LEFT, KEY_EVENT_DOWN)) {
       g_motor_dir = -1;
       sixstep_set_dir(-1);
     }
-    if (Key_Check(KEY_RIGHT, KEY_EVENT_DOWN)) {
+    if (key_check(KEY_RIGHT, KEY_EVENT_DOWN)) {
       g_motor_dir = 1;
       sixstep_set_dir(1);
     }
 
     /* 中键：启停 */
-    if (Key_Check(KEY_CENTER, KEY_EVENT_DOWN)) {
+    if (key_check(KEY_CENTER, KEY_EVENT_DOWN)) {
       if (g_motor_run) {
         sixstep_stop();
         g_motor_run = 0;
