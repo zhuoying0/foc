@@ -136,6 +136,13 @@ void sixstep_set_period_us(uint32_t us)
     if (g_period_tick == 0) g_period_tick = 1;
 }
 
+uint32_t sixstep_get_period_us(void)
+{
+    /* 反算：tick 数 x 每 tick 的微秒数。因为 tick 是整数，
+       设进去的值会被量化，这里返回的是真正生效的那个周期。 */
+    return g_period_tick * (1000000U / STEP_TICK_HZ);
+}
+
 void sixstep_set_dir(int8_t dir)
 {
     g_dir = (dir >= 0) ? 1 : -1;

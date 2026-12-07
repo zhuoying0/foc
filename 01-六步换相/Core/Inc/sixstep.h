@@ -20,6 +20,9 @@ void sixstep_set_duty(float duty);
 /** @brief 设置换相周期（微秒），越小转得越快 */
 void sixstep_set_period_us(uint32_t us);
 
+/** @brief 读回实际换相周期（微秒）。注意被量化到 100 µs 的整数倍 */
+uint32_t sixstep_get_period_us(void);
+
 /** @brief 设置方向：+1 正转，-1 反转 */
 void sixstep_set_dir(int8_t dir);
 

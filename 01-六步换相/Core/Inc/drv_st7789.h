@@ -2,6 +2,7 @@
 #define __DRV_ST7789_H__
 
 #include "bsp_lcd_port.h"
+#include "font8x16.h"
 
 /**
  * @file    drv_st7789.h
@@ -94,6 +95,24 @@ void st7789_fill_rect(uint16_t x, uint16_t y, uint16_t w, uint16_t h, uint16_t c
 
 /** @brief 单点写色（越界自动丢弃） */
 void st7789_draw_pixel(uint16_t x, uint16_t y, uint16_t color);
+
+/* ---------- 文字（8x16 点阵，见 font8x16.h） ---------- */
+/**
+ * @brief 在 (x,y) 画一个字符，左上角对齐，占用 8x16 格
+ * @param fg 笔画颜色
+ * @param bg 字格内的背景色，用来覆盖底下的旧内容
+ * @note  右边放不下整个字符时直接不画；下方放不下时只画可见的那几行，
+ *        这样不会因为窗口被裁而让后续像素写到错误位置。
+ */
+void st7789_draw_char(uint16_t x, uint16_t y, char c, uint16_t fg, uint16_t bg);
+
+/**
+ * @brief 画一串字符，整串只开一次窗口、拉一次片选
+ * @param fg 笔画颜色
+ * @param bg 字格内的背景色
+ * @note  超出右边界的部分自动截断，不会写出屏幕；字符串里的换行符不做处理。
+ */
+void st7789_draw_string(uint16_t x, uint16_t y, const char *s, uint16_t fg, uint16_t bg);
 
 /* ---------- 自检 ---------- */
 /**

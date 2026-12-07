@@ -262,6 +262,68 @@ void st7789_draw_pixel(uint16_t x, uint16_t y, uint16_t color)
     st7789_end_window();
 }
 
+/* ---------- 文字 ---------- */
+void st7789_draw_char(uint16_t x, uint16_t y, char c, uint16_t fg, uint16_t bg)
+{
+    uint16_t line[FONT8X16_W];
+    const uint8_t *glyph;
+    uint16_t row, col, rows, bits;
+
+    if ((x >= s_w) || (y >= s_h)) { return; }
+    if (((uint32_t)x + FONT8X16_W) > s_w) { return; }   /* 右边放不下整个字符就不画 */
+
+    rows = (uint16_t)(s_h - y);
+    if (rows > FONT8X16_H) { rows = FONT8X16_H; }
+
+    glyph = font8x16_get(c);
+    if (glyph == NULL) { glyph = font8x16_get('?'); }   /* 不可打印字符画问号 */
+
+    st7789_start_window(x, y, FONT8X16_W, rows);
+    for (row = 0U; row < rows; row++) {
+        bits = glyph[row];
+        for (col = 0U; col < FONT8X16_W; col++) {
+            line[col] = ((bits & (0x80U >> col)) != 0U) ? fg : bg;
+        }
+        st7789_write_pixels(line, FONT8X16_W);
+    }
+    st7789_end_window();
+}
+
+void st7789_draw_string(uint16_t x, uint16_t y, const char *s, uint16_t fg, uint16_t bg)
+{
+    uint16_t line[FONT8X16_W];
+    const uint8_t *glyph;
+    uint16_t len, maxlen, i, row, col, rows, bits;
+
+    if ((s == NULL) || (x >= s_w) || (y >= s_h)) { return; }
+
+    /* 先按剩余宽度截断：窗口宽度一旦被 start_window 裁掉，
+       后续写入的像素就会错位换行，所以宁可不画那几个字。 */
+    maxlen = (uint16_t)((s_w - x) / FONT8X16_W);
+    len = 0U;
+    while ((s[len] != '\0') && (len < maxlen)) { len++; }
+    if (len == 0U) { return; }
+
+    rows = (uint16_t)(s_h - y);
+    if (rows > FONT8X16_H) { rows = FONT8X16_H; }
+
+    /* 整串开一个窗口，按行优先写：第 0 行写满 len*8 个像素后再写第 1 行，
+       所以外层是 row、内层是字符，不能反过来。 */
+    st7789_start_window(x, y, (uint16_t)(len * FONT8X16_W), rows);
+    for (row = 0U; row < rows; row++) {
+        for (i = 0U; i < len; i++) {
+            glyph = font8x16_get(s[i]);
+            if (glyph == NULL) { glyph = font8x16_get('?'); }
+            bits = glyph[row];
+            for (col = 0U; col < FONT8X16_W; col++) {
+                line[col] = ((bits & (0x80U >> col)) != 0U) ? fg : bg;
+            }
+            st7789_write_pixels(line, FONT8X16_W);
+        }
+    }
+    st7789_end_window();
+}
+
 /* ---------- 自检图案 ---------- */
 void st7789_test_pattern(void)
 {

@@ -28,7 +28,21 @@
                 "kind": "build",
                 "isDefault": true
             },
-            "problemMatcher": ["$gcc"]
+            // 不用 "$gcc"：那是 C/C++ 扩展(ms-vscode.cpptools)提供的，本工程用 clangd
+            // 没装 cpptools，引用会报"problemMatcher 引用无效"。这里自带一份，
+            // 能解析 arm-none-eabi-gcc 的 "文件:行:列: 级别: 消息"，错误可直接点击跳转。
+            "problemMatcher": {
+                "owner": "cpp",
+                "fileLocation": ["relative", "${workspaceFolder}"],
+                "pattern": {
+                    "regexp": "^(.*?):(\\d+):(\\d+):\\s+(warning|error|note):\\s+(.*)$",
+                    "file": 1,
+                    "line": 2,
+                    "column": 3,
+                    "severity": 4,
+                    "message": 5
+                }
+            }
         },
         {
             "label": "清理构建目录",

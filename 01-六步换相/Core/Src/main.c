@@ -17,6 +17,7 @@
   */
 
 /* Includes ------------------------------------------------------------------*/
+#include <stdio.h>
 #include "main.h"
 #include "drv_key.h"
 #include "bsp_motor_pwm.h"
@@ -53,6 +54,10 @@ void Error_Handler(void);
   */
 int main(void)
 {
+  char     line[24];              /* 屏幕显示的格式化缓冲 */
+  int      duty_pct, last_duty_pct = -1;
+  uint32_t period_us, last_period_us = 0U;
+
 
   /* STM32F4xx HAL library initialization:
        - Configure the Flash prefetch, Flash preread and Buffer caches
@@ -70,9 +75,10 @@ int main(void)
 
   /* ---------- 初始化顺序：按键 -> 驱动芯片 -> PWM -> 换相 ---------- */
   key_init();          /* 五向开关 PE2~PE6 */
-  st7789_init();       /* TFT 引脚 + 软件 SPI + ST7789 初始化，背光仍灭 */
-  st7789_test_pattern();/* 自检图案：颜色/方向/偏移/像素精度一次看全 */
-  bsp_lcd_port_backlight(1);/* 点亮背光：图案正常就说明整条链路通了 */
+  st7789_init();       /* TFT 引脚 + 软件 SPI + ST7789 初始化，默认竖屏 135x240 */
+  st7789_set_rotation(1);/* 横屏 240x135；装上后画面倒过来就改成 3 */
+  st7789_fill(ST7789_BLACK);/* 清掉 GRAM 里的随机内容 */
+  bsp_lcd_port_backlight(1);/* 点亮背光，参数在 while 里第一次刷新时才出现 */
   drv8303_init();      /* SPI3 + EN_GATE + nFAULT，初始化后保持关断 */
   bsp_motor_pwm_init();      /* TIM1 20 kHz 三相互补，三相悬空 */
   sixstep_init();      /* TIM7 10 kHz 换相节拍 */
@@ -83,7 +89,7 @@ int main(void)
 
   /* 默认参数：10% 占空比、20 ms 一步（很慢，先确认转向） */
   sixstep_set_duty(0.10f);
-  sixstep_set_period_us(5000);
+  sixstep_set_period_us(20000);
   sixstep_set_dir(1);
   g_motor_duty = 0.10f;
   g_motor_dir  = 1;
@@ -127,6 +133,26 @@ int main(void)
           g_motor_run = 1;
         }
       }
+    }
+
+    /* ---------- 刷新屏幕：值变了才重画 ----------
+       软件 SPI 刷一行要几十毫秒，每圈无条件重画会明显闪，
+       所以只比较取整后的值，变了才写对应的那一行。 */
+    duty_pct = (int)(g_motor_duty * 100.0f + 0.5f);
+    if (duty_pct != last_duty_pct) {
+      snprintf(line, sizeof(line), "Duty: %d%%", duty_pct);
+      st7789_draw_string(16U, 48U, line, ST7789_WHITE, ST7789_BLACK);
+      last_duty_pct = duty_pct;
+    }
+
+    period_us = sixstep_get_period_us();
+    if (period_us != last_period_us) {
+      /* 拆成整数和小数两位打印，避开 %f —— 那会把整个浮点 printf 拖进来 */
+      snprintf(line, sizeof(line), "Step: %u.%u ms",
+               (unsigned)(period_us / 1000U),
+               (unsigned)((period_us % 1000U) / 100U));
+      st7789_draw_string(16U, 72U, line, ST7789_YELLOW, ST7789_BLACK);
+      last_period_us = period_us;
     }
   }
 }
