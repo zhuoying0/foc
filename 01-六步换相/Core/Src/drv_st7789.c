@@ -261,3 +261,52 @@ void st7789_draw_pixel(uint16_t x, uint16_t y, uint16_t color)
     st7789_write_color(color, 1U);
     st7789_end_window();
 }
+
+/* ---------- 自检图案 ---------- */
+void st7789_test_pattern(void)
+{
+    /* 最后一条刻意用灰不用黑：黑条贴黑底看不出边界，少一条就分不清是
+       没画上还是画错了。八条按色相排，相邻两条差异明显。 */
+    static const uint16_t bars[8] = {
+        ST7789_RED, ST7789_GREEN, ST7789_BLUE, ST7789_CYAN,
+        ST7789_MAGENTA, ST7789_YELLOW, ST7789_WHITE, ST7789_GRAY
+    };
+    uint16_t w  = (uint16_t)s_w;
+    uint16_t h  = (uint16_t)s_h;
+    uint16_t bw = (uint16_t)(w / 8U);            /* 每条彩条宽度 */
+    uint16_t y0 = (uint16_t)((h - 48U) / 2U);    /* 彩条区顶端，垂直居中 */
+    uint16_t x, cx, i;
+
+    /* 1. 全屏黑：清掉上电后 GRAM 里的随机内容，同时验证全屏填充通路 */
+    st7789_fill(ST7789_BLACK);
+
+    /* 2. 贴边 1px 白框：偏移量若多了少了，这里会缺边或整幅跑偏 */
+    st7789_fill_rect(0U, 0U, w, 1U, ST7789_WHITE);                          /* 上 */
+    st7789_fill_rect(0U, (uint16_t)(h - 1U), w, 1U, ST7789_WHITE);          /* 下 */
+    st7789_fill_rect(0U, 0U, 1U, h, ST7789_WHITE);                          /* 左 */
+    st7789_fill_rect((uint16_t)(w - 1U), 0U, 1U, h, ST7789_WHITE);          /* 右 */
+
+    /* 3. 四角定位块：方向错了四种颜色会串位，比如左上出现绿色就是 X 镜像 */
+    st7789_fill_rect(2U, 2U, 20U, 20U, ST7789_RED);                                    /* 左上 */
+    st7789_fill_rect((uint16_t)(w - 22U), 2U, 20U, 20U, ST7789_GREEN);                  /* 右上 */
+    st7789_fill_rect(2U, (uint16_t)(h - 22U), 20U, 20U, ST7789_BLUE);                   /* 左下 */
+    st7789_fill_rect((uint16_t)(w - 22U), (uint16_t)(h - 22U), 20U, 20U, ST7789_WHITE); /* 右下 */
+
+    /* 4. 中央 8 条彩条：R/G/B 通道接反或 gamma 离谱都藏不住 */
+    x = 0U;
+    for (i = 0U; i < 8U; i++) {
+        cx = (i == 7U) ? (uint16_t)(w - x) : bw;    /* 最后一条吃掉除不尽的余数 */
+        st7789_fill_rect(x, y0, cx, 48U, bars[i]);
+        x = (uint16_t)(x + cx);
+    }
+
+    /* 5. 三条 1px 横线：y 方向行对齐若差 1 像素，线会断、会变粗或粘在一起 */
+    st7789_fill_rect(30U, 20U, (uint16_t)(w - 60U), 1U, ST7789_RED);
+    st7789_fill_rect(30U, 23U, (uint16_t)(w - 60U), 1U, ST7789_GREEN);
+    st7789_fill_rect(30U, 26U, (uint16_t)(w - 60U), 1U, ST7789_BLUE);
+
+    /* 6. 底部 1px 竖条纹：x 方向位时序错（多打或少打一个时钟）会让条纹宽窄不均 */
+    for (x = 0U; x < w; x = (uint16_t)(x + 2U)) {
+        st7789_fill_rect(x, (uint16_t)(h - 44U), 1U, 16U, ST7789_WHITE);
+    }
+}

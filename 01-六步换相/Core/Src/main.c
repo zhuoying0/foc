@@ -71,8 +71,8 @@ int main(void)
   /* ---------- 初始化顺序：按键 -> 驱动芯片 -> PWM -> 换相 ---------- */
   key_init();          /* 五向开关 PE2~PE6 */
   st7789_init();       /* TFT 引脚 + 软件 SPI + ST7789 初始化，背光仍灭 */
-  st7789_fill(ST7789_BLACK);
-  bsp_lcd_port_backlight(1);/* 点亮背光：能看到干净的黑屏就说明整条链路通了 */
+  st7789_test_pattern();/* 自检图案：颜色/方向/偏移/像素精度一次看全 */
+  bsp_lcd_port_backlight(1);/* 点亮背光：图案正常就说明整条链路通了 */
   drv8303_init();      /* SPI3 + EN_GATE + nFAULT，初始化后保持关断 */
   bsp_motor_pwm_init();      /* TIM1 20 kHz 三相互补，三相悬空 */
   sixstep_init();      /* TIM7 10 kHz 换相节拍 */
@@ -83,7 +83,7 @@ int main(void)
 
   /* 默认参数：10% 占空比、20 ms 一步（很慢，先确认转向） */
   sixstep_set_duty(0.10f);
-  sixstep_set_period_us(20000);
+  sixstep_set_period_us(5000);
   sixstep_set_dir(1);
   g_motor_duty = 0.10f;
   g_motor_dir  = 1;
