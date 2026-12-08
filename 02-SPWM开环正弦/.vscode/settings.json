@@ -1,0 +1,66 @@
+{
+    // 固定 clangd 二进制，避免扩展自动下载/回退到其他版本，
+    // 保证编辑器行为与命令行 clangd --check 的排查结果一致。
+    "clangd.path": "D:/work/Toolchain/clang+llvm-23.1.7-x86_64-pc-windows-msvc/bin/clangd.exe",
+
+    "clangd.arguments": [
+        // 编译数据库位置（由 CMakeLists 里 CMAKE_EXPORT_COMPILE_COMMANDS ON 生成）
+        "--compile-commands-dir=${workspaceFolder}/build",
+        // 允许 clangd 查询 ARM GCC，以获取正确的目标架构与系统头文件路径
+        "--query-driver=D:/work/Toolchain/arm-gnu-toolchain-*/bin/arm-none-eabi-gcc.exe",
+        "--background-index"
+    ],
+
+    // 当文件没有对应编译命令时（典型场景：直接打开 .h 头文件）使用的兜底参数。
+    // 必须显式指定目标架构，否则 clangd 会退回 Windows/MSVC 目标，
+    // 导致 cmsis_compiler.h 判定 __GNUC__ 未定义并触发 #error Unknown compiler。
+    "clangd.fallbackFlags": [
+        "--target=arm-none-eabi",
+        "-mcpu=cortex-m4",
+        "-mthumb",
+        "-mfpu=fpv4-sp-d16",
+        "-mfloat-abi=hard",
+        "-isystem",
+        "D:/work/Toolchain/arm-gnu-toolchain-15.3.rel2-mingw-w64-i686-arm-none-eabi/arm-none-eabi/include",
+        "-DSTM32F405xx",
+        "-DUSE_HAL_DRIVER",
+        "-I${workspaceFolder}/Core/Inc",
+        "-I${workspaceFolder}/Drivers/CMSIS/Include",
+        "-I${workspaceFolder}/Drivers/CMSIS/Device/ST/STM32F4xx/Include",
+        "-I${workspaceFolder}/Drivers/STM32F4xx_HAL_Driver/Inc",
+        "-I${workspaceFolder}/Drivers/STM32F4xx_HAL_Driver/Inc/Legacy"
+    ],
+
+    "files.associations": {
+        "*.ld": "linkerscript"
+    },
+    "cortex-debug.variableUseNaturalFormat": false,
+
+    // ---------- 状态栏任务按钮（扩展 spencerwmiles.vscode-task-buttons）----------
+    // task 字段必须和 .vscode/tasks.json 里的 label 逐字一致（含中文和空格），
+    // 写错不会报错，只是点了没反应。
+    "VsCodeTaskButtons.showCounter": true,
+    "VsCodeTaskButtons.tasks": [
+        {
+            "label": "$(gear) 配置",
+            "task": "配置 CMake",
+            "tooltip": "cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug"
+        },
+        {
+            "label": "$(tools) 构建",
+            "task": "构建固件",
+            "tooltip": "cmake --build build"
+        },
+        {
+            "label": "$(zap) 烧录",
+            "task": "烧录固件",
+            "tooltip": "OpenOCD 烧录（tasks.json 里已 dependsOn 构建，会先自动构建）",
+            "color": "warning"
+        },
+        {
+            "label": "$(trash) 清理",
+            "task": "清理构建目录",
+            "tooltip": "cmake --build build --target clean"
+        }
+    ]
+}

@@ -1,0 +1,16 @@
+# 构建产物
+build/
+*.o
+*.d
+*.elf
+*.bin
+*.hex
+*.map
+
+# 编辑器 / 工具缓存
+.cache/
+compile_commands.json
+.vs/
+
+# WorkBuddy 工作目录
+.workbuddy-ai/
