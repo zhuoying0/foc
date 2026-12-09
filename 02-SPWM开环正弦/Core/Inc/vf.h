@@ -19,10 +19,16 @@
 #define VF_TICK_HZ          10000.0f
 #define VF_TS               (1.0f / VF_TICK_HZ)      /* 100 us */
 
-/* ---------------- V/F 曲线（第一次上电主要调这几个） ---------------- */
-#define VF_BOOST            0.06f    /* 0 Hz 时的调制比：低频电压补偿，否则起不来 */
-#define VF_F_NOMINAL        50.0f    /* 额定电频率（Hz），V/f 曲线拐点 */
-#define VF_M_NOMINAL        0.90f    /* 额定点调制比 */
+/* ---------------- V/F 曲线（第一次上电主要调这几个） ----------------
+ * 按 2804 云台电机标定：7 极对、220 KV、12 V 下 2700 rpm
+ *   电频率 = 2700 * 7 / 60 = 315 Hz，额定点线电压 12 V
+ *   24 V 母线时 12 V 线电压对应 m ≈ 0.82，额定点取 0.85 留余量
+ *   斜率 0.0025 /Hz：50 Hz→2.7 V，100 Hz→4.6 V，315 Hz→12.5 V（线电压有效值）
+ * 换电机必须重算这三个数，否则低频过励会把绕组烧了。
+ */
+#define VF_BOOST            0.06f    /* 0 Hz 时的调制比：补 I*R 压降，约 0.19 A（每相 2.75R） */
+#define VF_F_NOMINAL        315.0f   /* 额定电频率（Hz），V/f 曲线拐点 = 2700 rpm 机械转速 */
+#define VF_M_NOMINAL        0.85f    /* 额定点调制比（12 V 线电压 @ 24 V 母线） */
 #define VF_SLOPE            ((VF_M_NOMINAL - VF_BOOST) / VF_F_NOMINAL)
 #define VF_M_MAX            0.95f    /* 调制比上限，留 5% 余量 */
 
